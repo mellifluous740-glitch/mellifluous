@@ -141,6 +141,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       if (isInternal && onOpenAuthorModal) {
         onOpenAuthorModal('letters');
       }
+    } else if (item.type === 'announcement') {
+      const annId = item.id.replace('ann_notif_', '');
+      window.dispatchEvent(
+        new CustomEvent('open_announcement_detail', {
+          detail: { id: annId },
+        })
+      );
     }
   };
 
@@ -193,19 +200,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       {isOpen && (
         <div
           id="author-notifications-popover"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white/98 dark:bg-stone-900/98 backdrop-blur-md border border-pink-200/90 dark:border-stone-700 shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 flex flex-col max-h-[500px]"
+          className="absolute right-0 mt-2 w-[min(calc(100vw-1.5rem),384px)] sm:w-96 rounded-2xl bg-white/98 dark:bg-stone-900/98 backdrop-blur-md border border-pink-200/90 dark:border-stone-700 shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 flex flex-col max-h-[min(540px,80vh)]"
         >
           {/* Header */}
-          <div className="p-3.5 border-b border-stone-150 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-850/80 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-pink-150 dark:bg-stone-750 text-pink-600 dark:text-pink-400 flex items-center justify-center">
+          <div className="p-3.5 border-b border-stone-150 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-850/80 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-pink-150 dark:bg-stone-750 text-pink-600 dark:text-pink-400 flex items-center justify-center shrink-0">
                 <Bell className="w-3.5 h-3.5" />
               </div>
-              <span className="font-serif text-xs font-bold text-stone-900 dark:text-stone-100">
+              <span className="font-serif text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
                 {isInternal ? 'Thông báo Quản trị & Tương tác' : 'Thông báo & Cập nhật mới'}
               </span>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-300 text-[10px] font-mono font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-300 text-[10px] font-mono font-bold shrink-0">
                   {unreadCount} mới
                 </span>
               )}
@@ -215,17 +222,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
               <button
                 type="button"
                 onClick={() => markAllNotificationsAsRead(notifications, currentUid)}
-                className="text-[11px] text-pink-600 dark:text-pink-400 hover:text-pink-700 dark:hover:text-pink-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-[11px] text-pink-600 dark:text-pink-400 hover:text-pink-700 dark:hover:text-pink-300 font-medium flex items-center gap-1 cursor-pointer transition-colors shrink-0 ml-2"
                 title="Đánh dấu tất cả là đã đọc"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Đã đọc tất cả</span>
+                <span className="hidden xs:inline">Đã đọc tất cả</span>
               </button>
             )}
           </div>
 
           {/* Filter Chips - Tailored specifically per Role */}
-          <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-stone-100 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1.5 px-3 py-2 border-b border-stone-100 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs overflow-x-auto scrollbar-none shrink-0">
             <button
               type="button"
               onClick={() => setActiveFilter('all')}
@@ -301,7 +308,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   }`}
                 >
                   <MessageSquare className="w-3 h-3" />
-                  <span>Phản hồi của tôi ({notifications.filter((n) => n.type === 'reply' || n.type === 'letter_reply').length})</span>
+                  <span>Phản hồi ({notifications.filter((n) => n.type === 'reply' || n.type === 'letter_reply').length})</span>
                 </button>
                 <button
                   type="button"
@@ -348,7 +355,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 <div
                   key={item.id}
                   onClick={() => handleItemClick(item)}
-                  className={`p-3.5 hover:bg-stone-50 dark:hover:bg-stone-800/80 transition-colors cursor-pointer flex items-start gap-3 relative ${
+                  className={`p-3 sm:p-3.5 hover:bg-stone-50 dark:hover:bg-stone-800/80 transition-colors cursor-pointer flex items-start gap-2.5 sm:gap-3 relative ${
                     !item.isRead ? 'bg-pink-50/40 dark:bg-pink-950/20' : ''
                   }`}
                 >
@@ -377,23 +384,25 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   </div>
 
                   {/* Content */}
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-baseline justify-between gap-1">
-                      <span className="text-xs font-bold text-stone-850 dark:text-stone-100 truncate">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-xs font-bold text-stone-850 dark:text-stone-100 truncate flex-1">
                         {item.title}
                       </span>
-                      <span className="text-[10px] text-stone-400 dark:text-stone-500 whitespace-nowrap">
+                      <span className="text-[10px] text-stone-400 dark:text-stone-500 whitespace-nowrap shrink-0">
                         {item.timeAgo}
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-stone-600 dark:text-stone-300 leading-snug">
+                    <div className="text-[11px] text-stone-600 dark:text-stone-300 leading-snug line-clamp-2 break-words [word-break:break-word]">
                       {item.subtitle}
                     </div>
 
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400 italic line-clamp-2 pl-2 border-l-2 border-pink-200 dark:border-pink-900 mt-1 break-words">
-                      "{item.contentSnippet}"
-                    </div>
+                    {item.contentSnippet && (
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 italic line-clamp-2 pl-2 border-l-2 border-pink-300 dark:border-pink-800 mt-1 break-words [word-break:break-word] bg-pink-50/30 dark:bg-stone-850/40 rounded-r-md py-0.5">
+                        &ldquo;{item.contentSnippet}&rdquo;
+                      </div>
+                    )}
                   </div>
 
                   <ChevronRight className="w-3.5 h-3.5 text-stone-300 dark:text-stone-600 self-center shrink-0" />

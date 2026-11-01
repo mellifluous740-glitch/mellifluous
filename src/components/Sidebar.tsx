@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Bell,
   ChevronDown,
@@ -19,7 +19,8 @@ import { sortAnnouncements } from '../lib/realtimeService';
 import { SidebarStoryDropdown } from './SidebarStoryDropdown';
 import { SidebarGenreDropdown } from './SidebarGenreDropdown';
 import { formatDateOnly } from '../utils/dateUtils';
-import { RichTextRenderer } from './common/RichTextRenderer';
+import { RichTextRenderer, stripRichText } from './common/RichTextRenderer';
+import { AnnouncementModal } from './common/AnnouncementModal';
 
 interface SidebarProps {
   stories: Story[];
@@ -70,6 +71,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setActiveQuoteIndex((prev) => (prev + 1) % SUMMER_QUOTES.length);
   };
 
+  const [selectedAnnouncementForModal, setSelectedAnnouncementForModal] = useState<Announcement | null>(null);
+
+  // Listen for announcement click from NotificationBell
+  useEffect(() => {
+    const handleOpenDetail = (e: any) => {
+      const targetId = e?.detail?.id;
+      if (targetId) {
+        const found = announcements.find((a) => a.id === targetId || `ann_notif_${a.id}` === targetId);
+        if (found) {
+          setSelectedAnnouncementForModal(found);
+        }
+      }
+    };
+    window.addEventListener('open_announcement_detail', handleOpenDetail);
+    return () => window.removeEventListener('open_announcement_detail', handleOpenDetail);
+  }, [announcements]);
+
   const [showOlderAnnouncements, setShowOlderAnnouncements] = useState(false);
 
   // Sắp xếp thông báo: Đang ghim lên trước, sau đó theo thời gian mới nhất
@@ -113,27 +131,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             displayedAnnouncements.map((notice, idx) => {
             const isOlder = idx >= INITIAL_VISIBLE_COUNT;
+            const plainText = stripRichText(notice.content);
+            const isLong = plainText.length > 200;
             return (
               <div
                 key={notice.id}
-                className={`p-3 rounded-xl transition-all ${
+                className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl transition-all overflow-hidden break-words max-w-full [word-break:break-word] relative ${
                   notice.isPinned
-                    ? 'bg-white/95 dark:bg-stone-850 border border-pink-200 dark:border-stone-700 shadow-2xs'
+                    ? 'bg-white/95 dark:bg-stone-850 border border-pink-200/90 dark:border-stone-750 shadow-2xs'
                     : isOlder
                     ? 'bg-stone-50/90 dark:bg-stone-850/60 border border-dashed border-stone-200 dark:border-stone-700/80'
-                    : 'bg-white/80 dark:bg-stone-850/80 border border-pink-100/90 dark:border-stone-800 shadow-2xs'
+                    : 'bg-white/85 dark:bg-stone-850/80 border border-pink-100/90 dark:border-stone-800 shadow-2xs'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 mb-1.5 flex-wrap">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-1.5 mb-2">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     {notice.isPinned && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 flex items-center gap-0.5">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 flex items-center gap-1 shrink-0">
                         <Pin className="w-2.5 h-2.5" />
                         <span>Đang ghim</span>
                       </span>
                     )}
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.2 rounded-full ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                         notice.tag === 'Lưu ý'
                           ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
                           : notice.tag === 'Lịch đăng'
@@ -141,25 +161,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-200'
                       }`}
                     >
-                      {notice.tag}
+                      {notice.tag || 'Thông báo'}
                     </span>
                     {isOlder && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-stone-200/80 dark:bg-stone-750 text-stone-600 dark:text-stone-300">
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-stone-750 text-stone-600 dark:text-stone-300 shrink-0">
                         Cũ hơn
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 flex items-center gap-1 shrink-0">
+                  <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 flex items-center gap-1 shrink-0 ml-1">
                     <Clock className="w-3 h-3" />
                     <span>{formatDateOnly(notice.date)}</span>
                   </span>
                 </div>
 
-                <h4 className="font-serif text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
+                <h4 className="font-serif text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug break-words [word-break:break-word]">
                   {notice.title}
                 </h4>
-                <div className="mt-1 text-xs text-stone-700 dark:text-stone-300 font-sans leading-relaxed">
-                  <RichTextRenderer content={notice.content} indentParagraphs={false} />
+
+                <div className="mt-1.5 text-xs text-stone-700 dark:text-stone-300 font-sans leading-relaxed break-words [word-break:break-word] max-w-full">
+                  {isLong ? (
+                    <div>
+                      <p className="line-clamp-3 text-stone-600 dark:text-stone-300">
+                        {plainText}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAnnouncementForModal(notice)}
+                        className="mt-1.5 text-[11px] font-semibold text-pink-600 dark:text-pink-400 hover:text-pink-700 dark:hover:text-pink-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <span>Xem chi tiết thông báo</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <RichTextRenderer content={notice.content} indentParagraphs={false} />
+                  )}
                 </div>
               </div>
             );
@@ -348,6 +385,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </cite>
         </blockquote>
       </div>
+
+      {/* Announcement Detail Modal */}
+      <AnnouncementModal
+        isOpen={Boolean(selectedAnnouncementForModal)}
+        onClose={() => setSelectedAnnouncementForModal(null)}
+        announcement={selectedAnnouncementForModal}
+      />
     </aside>
   );
 };

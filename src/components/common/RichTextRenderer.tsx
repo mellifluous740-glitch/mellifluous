@@ -8,26 +8,54 @@ export interface RichTextRendererProps {
 
 /**
  * Strips all HTML and BBCode/Markdown tags for plain-text excerpts
- * (used for StoryCard, SearchModal preview, etc.)
+ * (used for StoryCard, SearchModal preview, NotificationBell, etc.)
+ * Strictly ensures no raw tags like <div> or <span id="..."> ever leak!
  */
 export function stripRichText(text?: string | null): string {
   if (!text) return '';
   let s = text;
-  // First strip ruby annotation notes (<rt>...</rt>) so annotations don't pollute plain-text excerpts
+
+  // 1. First strip ruby annotation notes (<rt>...</rt>) and custom tags
   s = s.replace(/<rt\b[^>]*>[\s\S]*?<\/rt>/gi, '');
   s = s.replace(/\[ruby=[^\]]*\]([\s\S]*?)\[\/ruby\]/gi, '$1');
   s = s.replace(/\[size=[^\]]*\]([\s\S]*?)\[\/size\]/gi, '$1');
-  // Strip HTML tags
-  s = s.replace(/<[^>]*>/g, ' ');
-  // Strip BBCode tags
+
+  // 2. Strip escaped HTML entity tags (e.g. &lt;div...&gt; or &lt;span id=...&gt;)
+  s = s.replace(/&lt;[^&>]+&gt;/gi, ' ');
+  s = s.replace(/&lt;\/?[a-zA-Z0-9_-]+.*?&gt;/gi, ' ');
+
+  // 3. Strip regular HTML tags (including multiline with any attributes)
+  s = s.replace(/<[^>]+>/g, ' ');
+
+  // 4. Strip any stray/unclosed HTML opening or closing tags like <span id="...", <div, </div
+  s = s.replace(/<\/?(?:div|span|p|br|hr|h[1-6]|table|tr|td|th|ul|ol|li|b|i|u|s|em|strong|a|img|blockquote|mark|ruby|rt)\b[^>]*>?/gi, ' ');
+  s = s.replace(/&lt;\/?(?:div|span|p|br|hr|h[1-6]|table|tr|td|th|ul|ol|li|b|i|u|s|em|strong|a|img|blockquote|mark|ruby|rt)\b[^&]*(&gt;)?/gi, ' ');
+  s = s.replace(/\b(?:id|class|style|dir|data-[a-zA-Z0-9_-]+)="[^"]*"/gi, ' ');
+
+  // 5. Strip BBCode tags
   s = s.replace(/\[\/?(?:center|right|left|justify|indent|quote|heading|h[1-6]|b|i|u|s|mark|ruby|rt|size|sup|sub)[^\]]*\]/gi, ' ');
-  // Strip markdown markers
+
+  // 6. Strip markdown markers
   s = s.replace(/\*\*\*([^*]+?)\*\*\*/g, '$1');
   s = s.replace(/\*\*([^*]+?)\*\*/g, '$1');
   s = s.replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '$1');
   s = s.replace(/~~([^~]+?)~~/g, '$1');
   s = s.replace(/==([^=]+?)==/g, '$1');
-  // Normalize whitespace
+
+  // 7. Clean HTML entities
+  s = s
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '')
+    .replace(/&gt;/gi, '');
+
+  // 8. Final clean up of dangling angle brackets or half-cut tags at the boundary
+  s = s.replace(/<[a-zA-Z0-9_-]+(?:\s+[^>]*)?$/g, '');
+  s = s.replace(/^[^<]*>/g, '');
+
+  // 9. Normalize whitespace
   return s.replace(/\s+/g, ' ').trim();
 }
 
@@ -47,14 +75,15 @@ function sanitizeHtml(html: string): string {
     .replace(/on\w+\s*=\s*(['"]).*?\1/gi, '')
     .replace(/javascript\s*:/gi, '');
 
-  // Strip devtools / angular / web clipper attributes
+  // Strip devtools / angular / web clipper / AI response attributes
   s = s.replace(/\s*_ngcontent-[a-zA-Z0-9_-]+="[^"]*"/g, '');
   s = s.replace(/\s*inline-copy-host(?:=""|)/g, '');
   s = s.replace(/\s*aria-busy="[^"]*"/g, '');
   s = s.replace(/\s*aria-live="[^"]*"/g, '');
   s = s.replace(/\s*dir="ltr"/g, '');
   s = s.replace(/\s*data-path-to-node="[^"]*"/g, '');
-  s = s.replace(/\s*id="model-response-[^"]*"/g, '');
+  s = s.replace(/\s*id="(?:model-response-|conversation-turn-|turn-)[^"]*"/gi, '');
+  s = s.replace(/\s*id="[^"]*response[^"]*"/gi, '');
   s = s.replace(/\s*class="[^"]*markdown-main-panel[^"]*"/g, '');
 
   // Clean intrusive inline styles (e.g. animation, line-height, hardcoded color: rgb, font-family),
@@ -229,7 +258,7 @@ export const RichTextRenderer: React.FC<RichTextRendererProps> = ({
 
   return (
     <div
-      className={`rich-text-content ${className}`}
+      className={`rich-text-content break-words [word-break:break-word] overflow-hidden max-w-full ${className}`}
       dangerouslySetInnerHTML={{ __html: htmlContent }}
     />
   );

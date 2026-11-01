@@ -94,16 +94,19 @@ let isListeningLetters = false;
 let unsubComments: (() => void) | null = null;
 let unsubLetters: (() => void) | null = null;
 
-const cleanNotificationSnippet = (text?: string): string => {
+import { stripRichText } from '../components/common/RichTextRenderer';
+
+export const cleanNotificationSnippet = (text?: string): string => {
   if (!text) return '';
-  return text
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return stripRichText(text);
+};
+
+export const createCleanSnippet = (text?: string, maxLen = 95, fallback = ''): string => {
+  if (!text) return fallback;
+  const clean = cleanNotificationSnippet(text);
+  if (!clean) return fallback;
+  if (clean.length <= maxLen) return clean;
+  return clean.substring(0, maxLen).trim() + '...';
 };
 
 const buildNotificationsList = (context: NotificationUserContext): { items: AuthorNotificationItem[]; unreadCount: number } => {
@@ -142,7 +145,7 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
         type: 'comment',
         title: c.user || 'Độc giả yêu truyện',
         subtitle: `đã bình luận ở ${chLabel} · ${storyTitle}`,
-        contentSnippet: cleanNotificationSnippet(c.text).substring(0, 100) || 'Bình luận mới',
+        contentSnippet: createCleanSnippet(c.text, 100, 'Bình luận mới'),
         timeAgo: formatNotificationTime(c.createdAt),
         createdAt: c.createdAt || new Date().toISOString(),
         avatar: c.avatar || '🌸',
@@ -168,7 +171,7 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
         type: 'letter',
         title: l.sender || 'Bạn đọc giấu tên',
         subtitle: `đã gửi một ${typeLabel}`,
-        contentSnippet: cleanNotificationSnippet(l.content).substring(0, 100) || 'Lá thư mới',
+        contentSnippet: createCleanSnippet(l.content, 100, 'Lá thư mới'),
         timeAgo: formatNotificationTime(l.createdAt),
         createdAt: l.createdAt || new Date().toISOString(),
         avatar: l.avatar || '💌',
@@ -239,7 +242,7 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
             type: 'reply',
             title: replierDisplayName,
             subtitle: `đã phản hồi bình luận của bạn tại ${chLabel} · ${storyTitle}`,
-            contentSnippet: cleanNotificationSnippet(rep.text).substring(0, 100) || 'Đã phản hồi bình luận của bạn',
+            contentSnippet: createCleanSnippet(rep.text, 100, 'Đã phản hồi bình luận của bạn'),
             timeAgo: formatNotificationTime(rep.createdAt),
             createdAt: rep.createdAt || c.createdAt || new Date().toISOString(),
             avatar: rep.avatar || (isAuthorRole ? '👑' : isCollabRole ? '🛡️' : '💬'),
@@ -269,8 +272,8 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
 
       if (isMyLetter && hasReply) {
         const replyText = l.replyFromMel || (l as any).authorReply || '';
-        const letterSnippet = cleanNotificationSnippet(l.content).substring(0, 35);
-        const replySnippet = cleanNotificationSnippet(replyText).substring(0, 100);
+        const letterSnippet = createCleanSnippet(l.content, 35, 'Tâm thư');
+        const replySnippet = createCleanSnippet(replyText, 100, 'Tác giả & Ban Quản Trị đã gửi lời hồi đáp riêng cho tâm thư của bạn.');
         const replyId = `letter_reply_${l.id}`;
         const replier = l.repliedBy || 'Ban Quản Trị 🌸';
 
@@ -278,8 +281,8 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
           id: replyId,
           type: 'letter_reply',
           title: replier,
-          subtitle: `đã hồi đáp tâm thư riêng của bạn (Mã: ${l.secretLookupCode || 'Niêm phong'}): "${letterSnippet}..."`,
-          contentSnippet: replySnippet || 'Tác giả & Ban Quản Trị đã gửi lời hồi đáp riêng cho tâm thư của bạn.',
+          subtitle: `đã hồi đáp tâm thư riêng của bạn (Mã: ${l.secretLookupCode || 'Niêm phong'}): "${letterSnippet}"`,
+          contentSnippet: replySnippet,
           timeAgo: formatNotificationTime(l.repliedAt || l.createdAt),
           createdAt: l.repliedAt || l.createdAt || new Date().toISOString(),
           avatar: '💌',
@@ -317,17 +320,13 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
     recentChaptersList.slice(0, 10).forEach((ch) => {
       const storyTitle = storyMap.get(ch.storyId) || ch.storyId;
       const notifId = `ch_notif_${ch.id}`;
-      const plainSnippet = (ch.content || '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
 
       items.push({
         id: notifId,
         type: 'chapter',
         title: `Chương ${ch.chapterNumber}: ${ch.title || 'Chương mới'}`,
         subtitle: `Chương mới phát hành · ${storyTitle}`,
-        contentSnippet: plainSnippet ? plainSnippet.substring(0, 95) + '...' : 'Đã có chương mới, nhấp để thưởng thức ngay!',
+        contentSnippet: createCleanSnippet(ch.content, 95, 'Đã có chương mới, nhấp để thưởng thức ngay!'),
         timeAgo: formatNotificationTime(ch.publishedAt || ch.updatedAt),
         createdAt: ch.publishedAt || ch.updatedAt || new Date().toISOString(),
         avatar: '📖',
@@ -355,7 +354,7 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
           type: 'story',
           title: `Tác phẩm: ${st.title}`,
           subtitle: `Truyện vừa ra mắt trên Mel (${st.completedChapters || 0}/${st.totalChapters || '?'} chương)`,
-          contentSnippet: st.summary ? st.summary.substring(0, 95) + '...' : 'Khám phá câu chuyện tình cảm đặc sắc!',
+          contentSnippet: createCleanSnippet(st.summary, 95, 'Khám phá câu chuyện tình cảm đặc sắc!'),
           timeAgo: formatNotificationTime(st.updatedAt),
           createdAt: st.updatedAt || new Date().toISOString(),
           avatar: '🌸',
@@ -380,7 +379,7 @@ const buildNotificationsList = (context: NotificationUserContext): { items: Auth
         type: 'announcement',
         title: ann.title || 'Bảng tin Blog',
         subtitle: `Thông báo từ Ban quản trị Mel · ${ann.tag || 'Lưu ý'}`,
-        contentSnippet: ann.content ? ann.content.substring(0, 95) + '...' : 'Thông báo mới',
+        contentSnippet: createCleanSnippet(ann.content, 95, 'Thông báo mới'),
         timeAgo: formatNotificationTime(ann.date || ann.createdAt),
         createdAt: ann.createdAt || ann.date || new Date().toISOString(),
         avatar: '📢',

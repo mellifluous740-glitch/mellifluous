@@ -264,14 +264,14 @@ export const AuthorAnnouncementsTab: React.FC<AuthorAnnouncementsTabProps> = ({
                 return (
                   <div
                     key={ann.id}
-                    className={`p-4 rounded-2xl border transition-all ${
+                    className={`p-4 rounded-2xl border transition-all overflow-hidden break-words max-w-full [word-break:break-word] ${
                       editingAnnId === ann.id
                         ? 'border-pink-500 bg-pink-50/50 dark:bg-pink-950/20 ring-2 ring-pink-200'
                         : 'border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-850 hover:border-pink-200'
                     }`}
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                      <div className="space-y-1">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 min-w-0">
+                      <div className="space-y-1.5 min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-100 dark:bg-pink-950 text-pink-700 dark:text-pink-300">
                             {ann.tag}
@@ -297,11 +297,11 @@ export const AuthorAnnouncementsTab: React.FC<AuthorAnnouncementsTabProps> = ({
                           </span>
                         </div>
 
-                        <h5 className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100">
+                        <h5 className="font-serif text-sm font-bold text-stone-900 dark:text-stone-100 break-words [word-break:break-word]">
                           {ann.title}
                         </h5>
 
-                        <div className="text-xs text-stone-700 dark:text-stone-200 leading-relaxed">
+                        <div className="text-xs text-stone-700 dark:text-stone-200 leading-relaxed break-words [word-break:break-word] overflow-hidden max-w-full">
                           <RichTextRenderer content={ann.content} indentParagraphs={false} />
                         </div>
                       </div>
