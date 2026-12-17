@@ -1,16 +1,16 @@
 {
-  "totalVisits": 122,
+  "totalVisits": 144,
   "totalFollowers": 10,
   "totalLikes": 10,
   "totalComments": 3,
   "global": {
-    "totalVisits": 122,
+    "totalVisits": 144,
     "totalFollowers": 10,
     "totalLikes": 10
   },
   "stories": {
     "chanh-xanh-cuong-tuong": {
-      "views": 49,
+      "views": 50,
       "likes": 6,
       "followers": 5,
       "ratingSum": 5,
@@ -58,7 +58,7 @@
       "commentCount": 1
     },
     "huong-dan-lang-phi-tinh-yeu": {
-      "views": 21,
+      "views": 22,
       "likes": 4,
       "followers": 3,
       "ratingSum": 0,
@@ -82,7 +82,7 @@
       "commentCount": 0
     },
     "ao-cua-cac-loai-chim-di-cu": {
-      "views": 4,
+      "views": 6,
       "likes": 0,
       "followers": 1,
       "ratingSum": 5,
@@ -96,7 +96,15 @@
       "ratingSum": 0,
       "ratingCount": 0,
       "commentCount": 0
+    },
+    "hom-nay-chi-cho-phep-hon-moi": {
+      "views": 0,
+      "likes": 0,
+      "followers": 0,
+      "ratingSum": 0,
+      "ratingCount": 0,
+      "commentCount": 0
     }
   },
-  "updatedAt": "2026-10-14T04:10:45.157Z"
+  "updatedAt": "2026-12-17T05:10:42.820Z"
 }
